@@ -14,6 +14,25 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
+      - name: Unzip Aobazaka project
+        run: |
+          mkdir -p extracted
+          ARCHIVE=$(find . -maxdepth 1 -type f -iname '*.zip' | head -n 1)
+
+          if [ -z "$ARCHIVE" ]; then
+            echo "找不到源码 ZIP 文件"
+            exit 1
+          fi
+
+          echo "正在解压：$ARCHIVE"
+          unzip -q "$ARCHIVE" -d extracted
+
+          if [ ! -f extracted/aobazaka-world-main/package.json ]; then
+            echo "找不到项目 package.json"
+            find extracted -name package.json
+            exit 1
+          fi
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -35,39 +54,28 @@ jobs:
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       - name: Install project dependencies
-        working-directory: aobazaka-world-main
+        working-directory: extracted/aobazaka-world-main
         run: npm ci
 
       - name: Install Capacitor
-        working-directory: aobazaka-world-main
+        working-directory: extracted/aobazaka-world-main
         run: |
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
 
       - name: Build web application
-        working-directory: aobazaka-world-main
+        working-directory: extracted/aobazaka-world-main
         run: npm run build
 
-      - name: Create Capacitor configuration
-        working-directory: aobazaka-world-main
-        run: |
-          cat > capacitor.config.json <<'EOF'
-          {
-            "appId": "com.aobazaka.world",
-            "appName": "Aobazaka",
-            "webDir": "dist"
-          }
-          EOF
-
       - name: Generate Android project
-        working-directory: aobazaka-world-main
+        working-directory: extracted/aobazaka-world-main
         run: npx cap add android
 
       - name: Sync web assets
-        working-directory: aobazaka-world-main
+        working-directory: extracted/aobazaka-world-main
         run: npx cap sync android
 
       - name: Build APK
-        working-directory: aobazaka-world-main/android
+        working-directory: extracted/aobazaka-world-main/android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
@@ -76,4 +84,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Aobazaka-Android-APK
-          path: aobazaka-world-main/android/app/build/outputs/apk/debug/app-debug.apk
+          path: extracted/aobazaka-world-main/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
