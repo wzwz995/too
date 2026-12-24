@@ -35,16 +35,20 @@ jobs:
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       - name: Install project dependencies
-        run: npm install
+        working-directory: aobazaka-world-main
+        run: npm ci
 
-      - name: Install Capacitor 6
+      - name: Install Capacitor
+        working-directory: aobazaka-world-main
         run: |
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
 
       - name: Build web application
+        working-directory: aobazaka-world-main
         run: npm run build
 
       - name: Create Capacitor configuration
+        working-directory: aobazaka-world-main
         run: |
           cat > capacitor.config.json <<'EOF'
           {
@@ -55,14 +59,16 @@ jobs:
           EOF
 
       - name: Generate Android project
+        working-directory: aobazaka-world-main
         run: npx cap add android
 
-      - name: Sync web assets to Android
+      - name: Sync web assets
+        working-directory: aobazaka-world-main
         run: npx cap sync android
 
-      - name: Build debug APK
+      - name: Build APK
+        working-directory: aobazaka-world-main/android
         run: |
-          cd android
           chmod +x gradlew
           ./gradlew assembleDebug
 
@@ -70,4 +76,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Aobazaka-Android-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: aobazaka-world-main/android/app/build/outputs/apk/debug/app-debug.apk
